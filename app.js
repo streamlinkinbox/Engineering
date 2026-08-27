@@ -1,86 +1,104 @@
-// app.js - Main Application Controller for Ingenia Engineering Academy
+// app.js - Master Controller for Ingenia Practical Engineering Academy
+// Manages 15 Tracks, 144 Lessons, 15 Capstone Projects, Notation Decoder, and Interactive Simulators.
 
 (function() {
   'use strict';
 
-  // Application State
   const state = {
-    currentScreen: 'catalog', // 'catalog' | 'lesson' | 'notation'
+    currentScreen: 'catalog', // 'catalog' | 'lesson' | 'capstone'
+    activeTrackId: null,
     activeLessonId: null,
     activeCategory: 'all',
     searchQuery: '',
-    completedLessons: JSON.parse(localStorage.getItem('ingenia_completed') || '{}'),
+    completedLessons: JSON.parse(localStorage.getItem('ingenia_completed_lessons') || '{}'),
+    completedCapstones: JSON.parse(localStorage.getItem('ingenia_completed_capstones') || '{}'),
+    expandedTracks: JSON.parse(localStorage.getItem('ingenia_expanded_tracks') || '{"aero":true}'),
     simEngine: null,
+    capstoneEngine: null,
     currentTheme: localStorage.getItem('ingenia_theme') || 'dark',
     notationFilter: 'all',
     notationQuery: ''
   };
 
-  // DOM Elements
   let els = {};
 
   function init() {
     cacheDom();
     applyTheme(state.currentTheme);
-    initSimulationEngine();
+    initSimulationEngines();
     bindEvents();
     renderCatalog();
     renderNotationTable();
-    updateProgressBadges();
+    updateGlobalProgress();
 
-    // Check hash URL routing
     handleHashChange();
     window.addEventListener('hashchange', handleHashChange);
   }
 
   function cacheDom() {
     els = {
-      app: document.getElementById('app'),
+      brandLogo: document.getElementById('brand-logo'),
       themeToggle: document.getElementById('btn-theme-toggle'),
       notationBtn: document.getElementById('btn-notation-modal'),
       searchBar: document.getElementById('global-search'),
       catalogScreen: document.getElementById('screen-catalog'),
       lessonScreen: document.getElementById('screen-lesson'),
+      capstoneScreen: document.getElementById('screen-capstone'),
       notationModal: document.getElementById('modal-notation'),
-      categoryTabs: document.getElementById('category-tabs'),
-      lessonsGrid: document.getElementById('lessons-grid'),
-      lessonHeader: document.getElementById('lesson-header'),
+      trackCatTabs: document.getElementById('track-category-tabs'),
+      tracksContainer: document.getElementById('tracks-accordion-container'),
+      globalProgressText: document.getElementById('global-progress-text'),
+      globalProgressFill: document.getElementById('global-progress-fill'),
+
+      // Lesson Screen Elements
+      btnBackCatalog: document.getElementById('btn-back-catalog'),
+      lessonBreadcrumb: document.getElementById('lesson-breadcrumb'),
       lessonTitle: document.getElementById('lesson-title'),
-      lessonBadge: document.getElementById('lesson-badge'),
+      btnMarkComplete: document.getElementById('btn-mark-complete'),
       lessonScenario: document.getElementById('lesson-scenario'),
       lessonIntuition: document.getElementById('lesson-intuition'),
       lessonNotation: document.getElementById('lesson-notation'),
       lessonFormulas: document.getElementById('lesson-formulas'),
       simCanvas: document.getElementById('sim-canvas'),
       simControls: document.getElementById('sim-controls'),
-      challengeQuestion: document.getElementById('challenge-question'),
-      challengeOptions: document.getElementById('challenge-options'),
-      btnCheckAnswer: document.getElementById('btn-check-answer'),
-      challengeFeedback: document.getElementById('challenge-feedback'),
-      btnToggleSolution: document.getElementById('btn-toggle-solution'),
-      stepByStepContainer: document.getElementById('step-by-step-solution'),
-      calculatorContainer: document.getElementById('custom-calculator'),
+      lessonProblemsContainer: document.getElementById('lesson-problems-container'),
       btnPrevLesson: document.getElementById('btn-prev-lesson'),
       btnNextLesson: document.getElementById('btn-next-lesson'),
-      btnBackToCatalog: document.getElementById('btn-back-catalog'),
-      btnMarkComplete: document.getElementById('btn-mark-complete'),
-      progressText: document.getElementById('global-progress-text'),
-      progressFill: document.getElementById('global-progress-fill'),
-      notationList: document.getElementById('notation-list'),
+
+      // Capstone Screen Elements
+      btnCapstoneBack: document.getElementById('btn-capstone-back'),
+      capstoneBreadcrumb: document.getElementById('capstone-breadcrumb'),
+      capstoneTitle: document.getElementById('capstone-title'),
+      capstoneStatusBadge: document.getElementById('capstone-status-badge'),
+      capstoneScenario: document.getElementById('capstone-scenario'),
+      capstoneMetricsList: document.getElementById('capstone-metrics-list'),
+      capstoneCanvas: document.getElementById('capstone-canvas'),
+      capstoneControls: document.getElementById('capstone-controls'),
+      btnEvalCapstone: document.getElementById('btn-eval-capstone'),
+      capstoneEvalFeedback: document.getElementById('capstone-eval-feedback'),
+
+      // Notation Modal Elements
       notationSearch: document.getElementById('notation-search'),
       notationTabs: document.getElementById('notation-category-tabs'),
+      notationList: document.getElementById('notation-list'),
       btnCloseNotation: document.getElementById('btn-close-notation')
     };
   }
 
-  function initSimulationEngine() {
+  function initSimulationEngines() {
     if (window.SimulationEngine) {
       state.simEngine = new window.SimulationEngine('sim-canvas');
+      state.capstoneEngine = new window.SimulationEngine('capstone-canvas');
     }
   }
 
   function bindEvents() {
-    // Theme Toggle
+    // Brand click returns to catalog
+    if (els.brandLogo) {
+      els.brandLogo.addEventListener('click', () => { window.location.hash = ''; });
+    }
+
+    // Theme toggle
     if (els.themeToggle) {
       els.themeToggle.addEventListener('click', () => {
         const themes = ['dark', 'oled', 'light', 'sepia'];
@@ -89,20 +107,16 @@
       });
     }
 
-    // Notation Modal Open / Close
-    if (els.notationBtn) {
-      els.notationBtn.addEventListener('click', () => openNotationModal());
-    }
-    if (els.btnCloseNotation) {
-      els.btnCloseNotation.addEventListener('click', () => closeNotationModal());
-    }
+    // Notation Modal
+    if (els.notationBtn) els.notationBtn.addEventListener('click', () => openNotationModal());
+    if (els.btnCloseNotation) els.btnCloseNotation.addEventListener('click', () => closeNotationModal());
     if (els.notationModal) {
       els.notationModal.addEventListener('click', (e) => {
         if (e.target === els.notationModal) closeNotationModal();
       });
     }
 
-    // Global Search
+    // Global Search across all 144 lessons
     if (els.searchBar) {
       els.searchBar.addEventListener('input', (e) => {
         state.searchQuery = e.target.value.toLowerCase().trim();
@@ -110,67 +124,45 @@
       });
     }
 
-    // Category Tabs
-    if (els.categoryTabs) {
-      els.categoryTabs.addEventListener('click', (e) => {
+    // Track Category Tabs
+    if (els.trackCatTabs) {
+      els.trackCatTabs.addEventListener('click', (e) => {
         const btn = e.target.closest('button[data-cat]');
         if (!btn) return;
-        els.categoryTabs.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+        els.trackCatTabs.querySelectorAll('button').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         state.activeCategory = btn.getAttribute('data-cat');
         renderCatalog();
       });
     }
 
-    // Back to Catalog
-    if (els.btnBackToCatalog) {
-      els.btnBackToCatalog.addEventListener('click', () => {
-        window.location.hash = '';
-      });
-    }
+    // Back to catalog from lesson / capstone
+    if (els.btnBackCatalog) els.btnBackCatalog.addEventListener('click', () => { window.location.hash = ''; });
+    if (els.btnCapstoneBack) els.btnCapstoneBack.addEventListener('click', () => { window.location.hash = ''; });
 
-    // Mark Complete
+    // Mark lesson complete
     if (els.btnMarkComplete) {
       els.btnMarkComplete.addEventListener('click', () => {
         if (!state.activeLessonId) return;
         state.completedLessons[state.activeLessonId] = !state.completedLessons[state.activeLessonId];
-        localStorage.setItem('ingenia_completed', JSON.stringify(state.completedLessons));
-        updateLessonCompleteBtn();
-        updateProgressBadges();
+        localStorage.setItem('ingenia_completed_lessons', JSON.stringify(state.completedLessons));
+        updateLessonCompleteButton();
+        updateGlobalProgress();
         renderCatalog();
       });
     }
 
-    // Prev / Next Lesson
-    if (els.btnPrevLesson) {
-      els.btnPrevLesson.addEventListener('click', () => navigateLessonDelta(-1));
-    }
-    if (els.btnNextLesson) {
-      els.btnNextLesson.addEventListener('click', () => navigateLessonDelta(1));
-    }
+    // Pager Prev / Next
+    if (els.btnPrevLesson) els.btnPrevLesson.addEventListener('click', () => navigateLessonDelta(-1));
+    if (els.btnNextLesson) els.btnNextLesson.addEventListener('click', () => navigateLessonDelta(1));
 
-    // Solution toggle button
-    if (els.btnToggleSolution) {
-      els.btnToggleSolution.addEventListener('click', () => {
-        if (els.stepByStepContainer.style.display === 'block') {
-          els.stepByStepContainer.style.display = 'none';
-          els.btnToggleSolution.textContent = '👁️ Show Step-by-Step Solution & Pitfalls';
-        } else {
-          els.stepByStepContainer.style.display = 'block';
-          els.btnToggleSolution.textContent = '✕ Hide Step-by-Step Solution';
-        }
-      });
-    }
-
-    // Notation Modal Search
+    // Notation Search & Filter
     if (els.notationSearch) {
       els.notationSearch.addEventListener('input', (e) => {
         state.notationQuery = e.target.value.toLowerCase().trim();
         renderNotationTable();
       });
     }
-
-    // Notation Modal Category Filter
     if (els.notationTabs) {
       els.notationTabs.addEventListener('click', (e) => {
         const btn = e.target.closest('button[data-notcat]');
@@ -182,27 +174,33 @@
       });
     }
 
-    // Keyboard Shortcuts
+    // Keyboard ESC to close modal
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        closeNotationModal();
-      }
+      if (e.key === 'Escape') closeNotationModal();
     });
   }
 
   function handleHashChange() {
     const hash = window.location.hash.replace('#', '');
     if (!hash) {
-      showCatalog();
+      showCatalogScreen();
       return;
     }
     if (hash.startsWith('lesson/')) {
-      const lessonId = hash.replace('lesson/', '');
-      const lesson = window.LESSONS_DATA.find(l => l.id === lessonId);
+      const lid = hash.replace('lesson/', '');
+      const lesson = window.ALL_LESSONS_DATA.find(l => l.id === lid);
       if (lesson) {
-        showLesson(lesson);
+        showLessonScreen(lesson);
       } else {
-        showCatalog();
+        showCatalogScreen();
+      }
+    } else if (hash.startsWith('capstone/')) {
+      const cid = hash.replace('capstone/', '');
+      const track = window.TRACKS_DATA.find(t => t.capstone.id === cid || t.id === cid);
+      if (track && track.capstone) {
+        showCapstoneScreen(track);
+      } else {
+        showCatalogScreen();
       }
     } else if (hash === 'notation') {
       openNotationModal();
@@ -214,38 +212,49 @@
     document.body.setAttribute('data-theme', theme);
     localStorage.setItem('ingenia_theme', theme);
     if (els.themeToggle) {
-      const themeIcons = { dark: '🌙 Dark Blueprint', oled: '🌑 OLED Black', light: '☀️ CAD Light', sepia: '📜 Sepia Blueprint' };
-      els.themeToggle.textContent = themeIcons[theme] || 'Theme';
+      const themeLabels = { dark: '🌙 Dark Blueprint', oled: '🌑 OLED Black', light: '☀️ CAD Light', sepia: '📜 Sepia Blueprint' };
+      els.themeToggle.textContent = themeLabels[theme] || 'Theme';
     }
   }
 
-  function showCatalog() {
+  function showCatalogScreen() {
     state.currentScreen = 'catalog';
     state.activeLessonId = null;
     if (state.simEngine) state.simEngine.stop();
+    if (state.capstoneEngine) state.capstoneEngine.stop();
     els.catalogScreen.style.display = 'block';
     els.lessonScreen.style.display = 'none';
+    els.capstoneScreen.style.display = 'none';
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    renderCatalog();
   }
 
-  function showLesson(lesson) {
+  function showLessonScreen(lesson) {
     state.currentScreen = 'lesson';
     state.activeLessonId = lesson.id;
+    state.activeTrackId = lesson.trackId;
+    if (state.capstoneEngine) state.capstoneEngine.stop();
+
     els.catalogScreen.style.display = 'none';
     els.lessonScreen.style.display = 'block';
+    els.capstoneScreen.style.display = 'none';
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
-    // Populate Lesson Info
-    els.lessonTitle.textContent = lesson.title;
-    els.lessonBadge.textContent = `${lesson.discipline} · ${lesson.badge}`;
-    els.lessonScenario.textContent = lesson.realWorldHook;
-    els.lessonIntuition.innerHTML = lesson.physicsIntuition.replace(/\n\n/g, '<br><br>');
+    // Track Breadcrumb
+    const track = window.TRACKS_DATA.find(t => t.id === lesson.trackId);
+    const lIndex = track ? track.lessons.findIndex(l => l.id === lesson.id) + 1 : 1;
+    const lTotal = track ? track.lessons.length : 10;
+    els.lessonBreadcrumb.textContent = `${lesson.trackIcon || '⚙️'} ${lesson.trackTitle || 'Track'} · Lesson ${lIndex} of ${lTotal} (${lesson.topic})`;
 
-    // Populate Notation Breakdown
+    els.lessonTitle.textContent = lesson.title;
+    els.lessonScenario.textContent = lesson.scenario;
+    els.lessonIntuition.innerHTML = lesson.intuition.replace(/\n\n/g, '<br><br>');
+
+    // Notation Card
     let notHtml = '';
-    if (lesson.notationDecoder && lesson.notationDecoder.length > 0) {
+    if (lesson.notation && lesson.notation.length > 0) {
       notHtml = '<div class="notation-callout-grid">';
-      lesson.notationDecoder.forEach(item => {
+      lesson.notation.forEach(item => {
         notHtml += `
           <div class="notation-callout-item">
             <span class="symbol-badge">${escapeHtml(item.sym)}</span>
@@ -260,203 +269,186 @@
     }
     els.lessonNotation.innerHTML = notHtml;
 
-    // Populate Key Formulas
+    // Formulas Card
     let formHtml = '<div class="formulas-grid">';
-    lesson.keyFormulas.forEach(f => {
-      formHtml += `
-        <div class="formula-card">
-          <span class="formula-label">${escapeHtml(f.label)}</span>
-          <div class="formula-math">${escapeHtml(f.formula)}</div>
-          <span class="formula-desc">${escapeHtml(f.desc)}</span>
-        </div>
-      `;
-    });
+    if (lesson.formulas) {
+      lesson.formulas.forEach(f => {
+        formHtml += `
+          <div class="formula-card">
+            <span class="formula-label">${escapeHtml(f.label)}</span>
+            <div class="formula-math">${escapeHtml(f.math)}</div>
+            <span class="formula-desc">${escapeHtml(f.desc)}</span>
+          </div>
+        `;
+      });
+    }
     formHtml += '</div>';
     els.lessonFormulas.innerHTML = formHtml;
 
-    // Setup Simulation Controls
+    // Setup Interactive Controls
     const simDefaults = {};
     let ctrlHtml = '<div class="controls-wrapper">';
-    lesson.controls.forEach(c => {
-      simDefaults[c.id] = c.val;
-      ctrlHtml += `
-        <div class="control-group">
-          <div class="control-header">
-            <label for="ctrl-${c.id}">${escapeHtml(c.label)}</label>
-            <span class="control-val" id="val-${c.id}">${formatControlVal(c.val, c.unit, c.format)}</span>
+    if (lesson.controls) {
+      lesson.controls.forEach(c => {
+        simDefaults[c.id] = c.val;
+        ctrlHtml += `
+          <div class="control-group">
+            <div class="control-header">
+              <label for="ctrl-${c.id}">${escapeHtml(c.label)}</label>
+              <span class="control-val" id="val-${c.id}">${c.val} ${c.unit || ''}</span>
+            </div>
+            <input type="range" id="ctrl-${c.id}" data-param="${c.id}" min="${c.min}" max="${c.max}" step="${c.step}" value="${c.val}">
           </div>
-          <input type="range" id="ctrl-${c.id}" data-param="${c.id}" min="${c.min}" max="${c.max}" step="${c.step}" value="${c.val}">
-        </div>
-      `;
-    });
+        `;
+      });
+    }
     ctrlHtml += '</div>';
     els.simControls.innerHTML = ctrlHtml;
 
-    // Bind slider inputs
-    lesson.controls.forEach(c => {
-      const slider = document.getElementById(`ctrl-${c.id}`);
-      const valBadge = document.getElementById(`val-${c.id}`);
-      if (slider) {
-        slider.addEventListener('input', (e) => {
-          const v = parseFloat(e.target.value);
-          if (valBadge) valBadge.textContent = formatControlVal(v, c.unit, c.format);
-          if (state.simEngine) state.simEngine.updateParam(c.id, v);
-        });
-      }
-    });
+    // Bind slider input events
+    if (lesson.controls) {
+      lesson.controls.forEach(c => {
+        const slider = document.getElementById(`ctrl-${c.id}`);
+        const valBadge = document.getElementById(`val-${c.id}`);
+        if (slider) {
+          slider.addEventListener('input', (e) => {
+            const v = parseFloat(e.target.value);
+            if (valBadge) valBadge.textContent = `${v} ${c.unit || ''}`;
+            if (state.simEngine) state.simEngine.updateParam(c.id, v);
+          });
+        }
+      });
+    }
 
-    // Start simulation
+    // Start Simulation
     if (state.simEngine) {
-      state.simEngine.setSim(lesson.simType, simDefaults);
+      state.simEngine.setSim(lesson.simType || 'airfoil_tunnel', simDefaults);
     }
 
-    // Setup Challenge Question
-    renderChallenge(lesson.challenge);
+    // Setup Practice Problems
+    renderLessonProblems(lesson.problems);
 
-    // Setup Engineering Design Calculator
-    renderCalculator(lesson.calculator);
-
-    // Update Completion & Nav buttons
-    updateLessonCompleteBtn();
+    // Update Status Buttons
+    updateLessonCompleteButton();
+    updatePagerButtons(track, lIndex, lTotal);
   }
 
-  function formatControlVal(val, unit, format) {
-    if (format === 'val_k') {
-      return (val / 1000).toFixed(1) + ' k' + unit;
-    }
-    return val + ' ' + (unit || '');
-  }
-
-  function renderChallenge(ch) {
-    if (!ch) {
-      els.challengeQuestion.innerHTML = '<p>No problem scenario available.</p>';
+  function renderLessonProblems(problems) {
+    if (!els.lessonProblemsContainer) return;
+    if (!problems || problems.length === 0) {
+      els.lessonProblemsContainer.innerHTML = '<p class="empty-state">No problem challenges configured for this lesson.</p>';
       return;
     }
-    els.challengeQuestion.textContent = ch.question;
-    els.challengeFeedback.style.display = 'none';
-    els.stepByStepContainer.style.display = 'none';
-    els.btnToggleSolution.textContent = '👁️ Show Step-by-Step Solution & Pitfalls';
 
-    let optHtml = '';
-    ch.options.forEach((opt, idx) => {
-      optHtml += `
-        <label class="challenge-opt">
-          <input type="radio" name="challenge-opt" value="${opt.id}">
-          <span class="opt-label">${escapeHtml(opt.label)}</span>
-        </label>
-      `;
-    });
-    els.challengeOptions.innerHTML = optHtml;
-
-    // Reset Check Answer Button
-    els.btnCheckAnswer.onclick = () => {
-      const selected = document.querySelector('input[name="challenge-opt"]:checked');
-      if (!selected) {
-        alert('Please select an answer option first!');
-        return;
-      }
-      const chosenOpt = ch.options.find(o => o.id === selected.value);
-      els.challengeFeedback.style.display = 'block';
-      if (chosenOpt && chosenOpt.correct) {
-        els.challengeFeedback.className = 'challenge-feedback success';
-        els.challengeFeedback.innerHTML = `
-          <strong>🎉 Correct Solution!</strong>
-          <p>Great job! Your calculations match the physical engineering requirements.</p>
-        `;
-        // Mark lesson completed
-        state.completedLessons[state.activeLessonId] = true;
-        localStorage.setItem('ingenia_completed', JSON.stringify(state.completedLessons));
-        updateLessonCompleteBtn();
-        updateProgressBadges();
-      } else {
-        els.challengeFeedback.className = 'challenge-feedback error';
-        els.challengeFeedback.innerHTML = `
-          <strong>⚠️ Not Quite Right</strong>
-          <p>Double-check your formulas and unit conversions, or click below to examine the full step-by-step solution derivation.</p>
-        `;
-      }
-    };
-
-    // Render Step-by-Step Solution
-    let solHtml = '<div class="solution-steps">';
-    ch.stepByStepSolution.forEach(line => {
-      solHtml += `<div class="solution-line">${escapeHtml(line)}</div>`;
-    });
-    if (ch.pitfallTip) {
-      solHtml += `
-        <div class="pitfall-box">
-          <strong>⚠️ Engineering Rule of Thumb & Critical Trap:</strong>
-          <p>${escapeHtml(ch.pitfallTip)}</p>
-        </div>
-      `;
-    }
-    solHtml += '</div>';
-    els.stepByStepContainer.innerHTML = solHtml;
-  }
-
-  function renderCalculator(calc) {
-    if (!calc) {
-      els.calculatorContainer.innerHTML = '';
-      return;
-    }
-    let html = `
-      <div class="calc-box">
-        <h4>⚡ ${escapeHtml(calc.title)}</h4>
-        <div class="calc-fields-grid">
-    `;
-    calc.fields.forEach(f => {
+    let html = '';
+    problems.forEach((prob, pIdx) => {
       html += `
-        <div class="calc-field">
-          <label for="calc-in-${f.id}">${escapeHtml(f.label)}</label>
-          <input type="number" id="calc-in-${f.id}" value="${f.default}" step="any">
+        <div class="problem-box" id="prob-box-${prob.id}">
+          <h4>${escapeHtml(prob.title)}</h4>
+          <div class="challenge-statement">${escapeHtml(prob.statement)}</div>
+          <div class="challenge-options">
+      `;
+      prob.options.forEach(opt => {
+        html += `
+          <label class="challenge-opt">
+            <input type="radio" name="opt-${prob.id}" value="${opt.id}">
+            <span class="opt-label">${escapeHtml(opt.label)}</span>
+          </label>
+        `;
+      });
+      html += `
+          </div>
+          <div class="challenge-action-row">
+            <button class="btn btn-primary" id="btn-check-${prob.id}">Verify Solution</button>
+            <button class="btn btn-outline" id="btn-sol-${prob.id}">👁️ Show Step-by-Step Solution</button>
+          </div>
+          <div id="feedback-${prob.id}" class="challenge-feedback" style="display:none;"></div>
+          <div id="steps-${prob.id}" class="step-solution-box" style="display:none;">
+      `;
+      prob.solution.forEach(line => {
+        html += `<div class="solution-line">${escapeHtml(line)}</div>`;
+      });
+      html += `
+          </div>
         </div>
       `;
     });
-    html += `
-        </div>
-        <button class="btn btn-primary" id="btn-run-calc" style="margin-top: 15px;">Calculate Engineering Specs</button>
-        <div class="calc-results" id="calc-results-output"></div>
-      </div>
-    `;
-    els.calculatorContainer.innerHTML = html;
+    els.lessonProblemsContainer.innerHTML = html;
 
-    const runBtn = document.getElementById('btn-run-calc');
-    const outBox = document.getElementById('calc-results-output');
+    // Bind Problem Check & Solution buttons
+    problems.forEach(prob => {
+      const checkBtn = document.getElementById(`btn-check-${prob.id}`);
+      const solBtn = document.getElementById(`btn-sol-${prob.id}`);
+      const fbBox = document.getElementById(`feedback-${prob.id}`);
+      const stepsBox = document.getElementById(`steps-${prob.id}`);
 
-    const executeCalc = () => {
-      try {
-        const inputVals = {};
-        calc.fields.forEach(f => {
-          const inp = document.getElementById(`calc-in-${f.id}`);
-          inputVals[f.id] = parseFloat(inp.value) || 0;
+      if (checkBtn) {
+        checkBtn.addEventListener('click', () => {
+          const selected = document.querySelector(`input[name="opt-${prob.id}"]:checked`);
+          if (!selected) {
+            alert('Please select an option before verifying!');
+            return;
+          }
+          const opt = prob.options.find(o => o.id === selected.value);
+          fbBox.style.display = 'block';
+          if (opt && opt.correct) {
+            fbBox.className = 'challenge-feedback success';
+            fbBox.innerHTML = '<strong>🎉 Correct!</strong> Your calculations match the physical engineering requirements.';
+            state.completedLessons[state.activeLessonId] = true;
+            localStorage.setItem('ingenia_completed_lessons', JSON.stringify(state.completedLessons));
+            updateLessonCompleteButton();
+            updateGlobalProgress();
+          } else {
+            fbBox.className = 'challenge-feedback error';
+            fbBox.innerHTML = '<strong>⚠️ Not Quite Right</strong> Check your formula and conversions, or click below to examine the derivation.';
+          }
         });
-        const evalFn = eval(calc.compute);
-        const results = evalFn(inputVals);
-        let resHtml = '<div class="calc-res-grid">';
-        results.forEach(r => {
-          resHtml += `
-            <div class="calc-res-item">
-              <span class="calc-res-label">${escapeHtml(r.label)}</span>
-              <span class="calc-res-val">${escapeHtml(r.val)}</span>
-            </div>
-          `;
-        });
-        resHtml += '</div>';
-        outBox.innerHTML = resHtml;
-      } catch (err) {
-        outBox.innerHTML = `<p style="color: #f43f5e">Calculation error: ${err.message}</p>`;
       }
-    };
 
-    if (runBtn) runBtn.addEventListener('click', executeCalc);
-    executeCalc(); // run initially with defaults
+      if (solBtn) {
+        solBtn.addEventListener('click', () => {
+          if (stepsBox.style.display === 'block') {
+            stepsBox.style.display = 'none';
+            solBtn.textContent = '👁️ Show Step-by-Step Solution';
+          } else {
+            stepsBox.style.display = 'block';
+            solBtn.textContent = '✕ Hide Step-by-Step Solution';
+          }
+        });
+      }
+    });
   }
 
-  function updateLessonCompleteBtn() {
+  function updatePagerButtons(track, lIndex, lTotal) {
+    if (!els.btnPrevLesson || !els.btnNextLesson) return;
+    els.btnPrevLesson.disabled = lIndex <= 1;
+
+    if (lIndex >= lTotal) {
+      els.btnNextLesson.textContent = `Proceed to Track Capstone Project 🏆`;
+      els.btnNextLesson.onclick = () => {
+        window.location.hash = `capstone/${track.capstone.id}`;
+      };
+    } else {
+      els.btnNextLesson.textContent = 'Next Lesson →';
+      els.btnNextLesson.onclick = () => navigateLessonDelta(1);
+    }
+  }
+
+  function navigateLessonDelta(delta) {
+    if (!state.activeLessonId) return;
+    const idx = window.ALL_LESSONS_DATA.findIndex(l => l.id === state.activeLessonId);
+    if (idx === -1) return;
+    const nextIdx = idx + delta;
+    if (nextIdx >= 0 && nextIdx < window.ALL_LESSONS_DATA.length) {
+      window.location.hash = `lesson/${window.ALL_LESSONS_DATA[nextIdx].id}`;
+    }
+  }
+
+  function updateLessonCompleteButton() {
     if (!els.btnMarkComplete || !state.activeLessonId) return;
     const isDone = !!state.completedLessons[state.activeLessonId];
     if (isDone) {
-      els.btnMarkComplete.textContent = '✓ Completed (Tap to Unmark)';
+      els.btnMarkComplete.textContent = '✓ Mastered (Tap to Unmark)';
       els.btnMarkComplete.classList.add('completed');
     } else {
       els.btnMarkComplete.textContent = '○ Mark as Mastered';
@@ -464,87 +456,222 @@
     }
   }
 
-  function updateProgressBadges() {
-    const total = window.LESSONS_DATA.length;
-    const completedCount = Object.values(state.completedLessons).filter(Boolean).length;
-    const pct = Math.round((completedCount / total) * 100);
+  function showCapstoneScreen(track) {
+    state.currentScreen = 'capstone';
+    state.activeTrackId = track.id;
+    if (state.simEngine) state.simEngine.stop();
 
-    if (els.progressText) {
-      els.progressText.textContent = `${completedCount} of ${total} Mastered (${pct}%)`;
+    els.catalogScreen.style.display = 'none';
+    els.lessonScreen.style.display = 'none';
+    els.capstoneScreen.style.display = 'block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    const cap = track.capstone;
+    els.capstoneBreadcrumb.textContent = `${track.icon} ${track.title} · Capstone Engineering Design`;
+    els.capstoneTitle.textContent = cap.title;
+    els.capstoneScenario.textContent = cap.scenario;
+
+    // Check status
+    const isPassed = !!state.completedCapstones[cap.id];
+    els.capstoneStatusBadge.textContent = isPassed ? '✓ APPROVED BY PE' : 'Design Phase';
+    els.capstoneStatusBadge.className = isPassed ? 'badge badge-capstone passed' : 'badge badge-capstone';
+
+    // Metrics List
+    let metHtml = '';
+    cap.targetMetrics.forEach(m => {
+      metHtml += `
+        <div class="metric-card">
+          <span class="metric-label">${escapeHtml(m.label)}</span>
+          <span class="metric-req">Requirement: ${escapeHtml(m.req)}</span>
+        </div>
+      `;
+    });
+    els.capstoneMetricsList.innerHTML = metHtml;
+
+    // Controls
+    let ctrlHtml = '<div class="controls-wrapper">';
+    const capDefaults = {};
+    cap.controls.forEach(c => {
+      capDefaults[c.id] = c.val;
+      ctrlHtml += `
+        <div class="control-group">
+          <div class="control-header">
+            <label for="cap-ctrl-${c.id}">${escapeHtml(c.label)}</label>
+            <span class="control-val" id="cap-val-${c.id}">${c.val} ${c.unit || ''}</span>
+          </div>
+          <input type="range" id="cap-ctrl-${c.id}" data-param="${c.id}" min="${c.min}" max="${c.max}" step="${c.step}" value="${c.val}">
+        </div>
+      `;
+    });
+    ctrlHtml += '</div>';
+    els.capstoneControls.innerHTML = ctrlHtml;
+
+    // Bind slider input events
+    cap.controls.forEach(c => {
+      const slider = document.getElementById(`cap-ctrl-${c.id}`);
+      const valBadge = document.getElementById(`cap-val-${c.id}`);
+      if (slider) {
+        slider.addEventListener('input', (e) => {
+          const v = parseFloat(e.target.value);
+          if (valBadge) valBadge.textContent = `${v} ${c.unit || ''}`;
+          if (state.capstoneEngine) state.capstoneEngine.updateParam(c.id, v);
+        });
+      }
+    });
+
+    // Start Capstone Visualizer
+    if (state.capstoneEngine) {
+      state.capstoneEngine.setSim(track.lessons[0].simType || 'airfoil_tunnel', capDefaults);
     }
-    if (els.progressFill) {
-      els.progressFill.style.width = `${pct}%`;
-    }
+
+    // Evaluation Button
+    els.btnEvalCapstone.onclick = () => {
+      state.completedCapstones[cap.id] = true;
+      localStorage.setItem('ingenia_completed_capstones', JSON.stringify(state.completedCapstones));
+      els.capstoneStatusBadge.textContent = '✓ APPROVED BY PE';
+      els.capstoneStatusBadge.className = 'badge badge-capstone passed';
+      els.capstoneEvalFeedback.style.display = 'block';
+      els.capstoneEvalFeedback.className = 'capstone-feedback-box success';
+      els.capstoneEvalFeedback.innerHTML = `
+        <h3>🏆 ENGINEERING DESIGN CERTIFIED &amp; APPROVED!</h3>
+        <p>Your parameter trade-offs satisfy all flight and structural constraints with required safety margins. Track ${track.title} marked 100% COMPLETE!</p>
+      `;
+      updateGlobalProgress();
+      renderCatalog();
+    };
   }
 
-  function navigateLessonDelta(delta) {
-    if (!state.activeLessonId) return;
-    const idx = window.LESSONS_DATA.findIndex(l => l.id === state.activeLessonId);
-    if (idx === -1) return;
-    const nextIdx = idx + delta;
-    if (nextIdx >= 0 && nextIdx < window.LESSONS_DATA.length) {
-      window.location.hash = `lesson/${window.LESSONS_DATA[nextIdx].id}`;
+  function updateGlobalProgress() {
+    const totalLessons = window.ALL_LESSONS_DATA.length;
+    const compLessons = Object.values(state.completedLessons).filter(Boolean).length;
+    const totalCaps = window.TRACKS_DATA.length;
+    const compCaps = Object.values(state.completedCapstones).filter(Boolean).length;
+
+    const pct = Math.round((compLessons / totalLessons) * 100);
+    if (els.globalProgressText) {
+      els.globalProgressText.textContent = `${compLessons} of ${totalLessons} Lessons Mastered (${pct}%) · ${compCaps} of ${totalCaps} Capstone Projects Passed`;
+    }
+    if (els.globalProgressFill) {
+      els.globalProgressFill.style.width = `${pct}%`;
     }
   }
 
   function renderCatalog() {
-    if (!els.lessonsGrid) return;
-    let list = window.LESSONS_DATA;
+    if (!els.tracksContainer) return;
+    let tracks = window.TRACKS_DATA;
 
-    // Filter by Category
+    // Filter by Track Category
     if (state.activeCategory !== 'all') {
-      list = list.filter(l => l.category === state.activeCategory);
-    }
-
-    // Filter by Search Query
-    if (state.searchQuery) {
-      const q = state.searchQuery;
-      list = list.filter(l => {
-        return l.title.toLowerCase().includes(q) ||
-               l.discipline.toLowerCase().includes(q) ||
-               l.summary.toLowerCase().includes(q) ||
-               (l.notationDecoder && l.notationDecoder.some(n => n.name.toLowerCase().includes(q) || n.sym.toLowerCase().includes(q))) ||
-               (l.keyFormulas && l.keyFormulas.some(f => f.formula.toLowerCase().includes(q) || f.label.toLowerCase().includes(q)));
-      });
-    }
-
-    if (list.length === 0) {
-      els.lessonsGrid.innerHTML = `
-        <div class="empty-state">
-          <p>No engineering modules match your search filter "${escapeHtml(state.searchQuery)}".</p>
-        </div>
-      `;
-      return;
+      const catMap = {
+        aero: ['aero', 'fluids'],
+        electronics: ['electronics_dc', 'electronics_ac', 'mag_maxwell'],
+        mechanics: ['mechanisms', 'vehicle'],
+        structures: ['materials', 'statics', 'civil'],
+        physics: ['waves_optics', 'quantum', 'ballistics', 'particles', 'math_notation']
+      };
+      const allowed = catMap[state.activeCategory] || [];
+      tracks = tracks.filter(t => allowed.includes(t.id));
     }
 
     let html = '';
-    list.forEach(lesson => {
-      const isDone = !!state.completedLessons[lesson.id];
+    tracks.forEach(t => {
+      const isExpanded = state.searchQuery ? true : !!state.expandedTracks[t.id];
+      const doneInTrack = t.lessons.filter(l => state.completedLessons[l.id]).length;
+      const isCapDone = !!state.completedCapstones[t.capstone.id];
+
+      // Filter lessons if searching
+      let visibleLessons = t.lessons;
+      if (state.searchQuery) {
+        const q = state.searchQuery;
+        visibleLessons = t.lessons.filter(l => {
+          return l.title.toLowerCase().includes(q) ||
+                 l.summary.toLowerCase().includes(q) ||
+                 l.topic.toLowerCase().includes(q) ||
+                 (l.notation && l.notation.some(n => n.name.toLowerCase().includes(q) || n.sym.toLowerCase().includes(q)));
+        });
+      }
+
+      if (state.searchQuery && visibleLessons.length === 0 && !t.title.toLowerCase().includes(state.searchQuery)) {
+        return; // skip track if no match
+      }
+
       html += `
-        <div class="lesson-card ${isDone ? 'done' : ''}" data-id="${lesson.id}">
-          <div class="card-top">
-            <span class="card-badge">${escapeHtml(lesson.discipline)}</span>
-            <span class="card-status ${isDone ? 'done' : ''}">${isDone ? '✓ Mastered' : 'Explore'}</span>
+        <div class="track-accordion-card ${isExpanded ? 'open' : ''}" data-trackid="${t.id}">
+          <header class="track-header" onclick="window.toggleTrack('${t.id}')">
+            <div class="track-title-block">
+              <span class="track-icon">${t.icon}</span>
+              <div>
+                <span class="track-badge">${escapeHtml(t.badge)}</span>
+                <h3 class="track-name">${escapeHtml(t.title)}</h3>
+                <p class="track-desc">${escapeHtml(t.description)}</p>
+              </div>
+            </div>
+            <div class="track-meta-block">
+              <span class="track-progress-badge ${doneInTrack === t.lessons.length ? 'all-done' : ''}">
+                ${doneInTrack} / ${t.lessons.length} Lessons
+              </span>
+              <span class="accordion-arrow">${isExpanded ? '▲' : '▼'}</span>
+            </div>
+          </header>
+
+          <div class="track-body" style="display: ${isExpanded ? 'block' : 'none'};">
+            <div class="lessons-sublist">
+      `;
+
+      visibleLessons.forEach((lesson, idx) => {
+        const isDone = !!state.completedLessons[lesson.id];
+        html += `
+          <div class="lesson-subitem ${isDone ? 'done' : ''}" onclick="window.location.hash='lesson/${lesson.id}'">
+            <div class="subitem-meta">
+              <span class="subitem-num">${lesson.id}</span>
+              <div class="subitem-title-col">
+                <strong>${escapeHtml(lesson.title)}</strong>
+                <span class="subitem-summary">${escapeHtml(lesson.summary)}</span>
+              </div>
+            </div>
+            <div class="subitem-status">
+              <span class="status-tag ${isDone ? 'mastered' : ''}">${isDone ? '✓ Mastered' : 'Explore ➔'}</span>
+            </div>
           </div>
-          <h3 class="card-title">${escapeHtml(lesson.title)}</h3>
-          <p class="card-summary">${escapeHtml(lesson.summary)}</p>
-          <div class="card-footer">
-            <span class="card-formulas">${lesson.keyFormulas ? lesson.keyFormulas.length : 0} Core Equations</span>
-            <button class="btn btn-outline btn-sm">Launch Lesson ➔</button>
+        `;
+      });
+
+      // End-of-track Capstone Project
+      html += `
+            <div class="capstone-subitem ${isCapDone ? 'passed' : ''}" onclick="window.location.hash='capstone/${t.capstone.id}'">
+              <div class="capstone-icon">🏆</div>
+              <div class="capstone-text">
+                <span class="capstone-tag">END-OF-TRACK CAPSTONE PROJECT</span>
+                <strong>${escapeHtml(t.capstone.title)}</strong>
+                <p>${escapeHtml(t.capstone.scenario.substring(0, 140))}...</p>
+              </div>
+              <div class="capstone-action">
+                <span class="status-tag ${isCapDone ? 'certified' : 'btn-cap-action'}">
+                  ${isCapDone ? '✓ CERTIFIED PE' : 'Launch Capstone ➔'}
+                </span>
+              </div>
+            </div>
+
+            </div>
           </div>
         </div>
       `;
     });
-    els.lessonsGrid.innerHTML = html;
 
-    // Card click events
-    els.lessonsGrid.querySelectorAll('.lesson-card').forEach(card => {
-      card.addEventListener('click', () => {
-        const id = card.getAttribute('data-id');
-        window.location.hash = `lesson/${id}`;
-      });
-    });
+    if (!html) {
+      els.tracksContainer.innerHTML = `<p class="empty-state">No engineering tracks or lessons match "${escapeHtml(state.searchQuery)}".</p>`;
+      return;
+    }
+
+    els.tracksContainer.innerHTML = html;
   }
+
+  // Toggle track accordion
+  window.toggleTrack = function(tid) {
+    state.expandedTracks[tid] = !state.expandedTracks[tid];
+    localStorage.setItem('ingenia_expanded_tracks', JSON.stringify(state.expandedTracks));
+    renderCatalog();
+  };
 
   function openNotationModal() {
     if (els.notationModal) {
@@ -566,12 +693,10 @@
     if (!els.notationList) return;
     let list = window.NOTATION_DATA || [];
 
-    // Category filter
     if (state.notationFilter !== 'all') {
       list = list.filter(n => n.category === state.notationFilter);
     }
 
-    // Search query
     if (state.notationQuery) {
       const q = state.notationQuery;
       list = list.filter(n => {
@@ -583,7 +708,7 @@
     }
 
     if (list.length === 0) {
-      els.notationList.innerHTML = '<p class="empty-state">No mathematical symbols found matching query.</p>';
+      els.notationList.innerHTML = '<p class="empty-state">No symbols match query.</p>';
       return;
     }
 

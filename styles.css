@@ -1162,3 +1162,327 @@ body {
     flex-direction: column;
   }
 }
+
+/* Track Accordion Architecture */
+.tracks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.track-accordion-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.2s ease;
+}
+
+.track-accordion-card.open {
+  border-color: rgba(56, 189, 248, 0.4);
+}
+
+.track-header {
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  background: var(--bg-card);
+  transition: background 0.2s ease;
+}
+
+.track-header:hover {
+  background: var(--bg-card-hover);
+}
+
+.track-title-block {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.track-icon {
+  font-size: 32px;
+  background: rgba(56, 189, 248, 0.1);
+  padding: 8px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(56, 189, 248, 0.2);
+}
+
+.track-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--accent-cyan);
+  margin-bottom: 2px;
+}
+
+.track-name {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.track-desc {
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  max-width: 700px;
+}
+
+.track-meta-block {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.track-progress-badge {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--bg-card-subtle);
+  border: 1px solid var(--border-color);
+  padding: 4px 10px;
+  border-radius: 20px;
+  color: var(--text-secondary);
+}
+
+.track-progress-badge.all-done {
+  background: rgba(16, 185, 129, 0.15);
+  border-color: var(--accent-emerald);
+  color: var(--accent-emerald);
+}
+
+.accordion-arrow {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.track-body {
+  border-top: 1px solid var(--border-color);
+  background: var(--bg-app);
+}
+
+.lessons-sublist {
+  display: flex;
+  flex-direction: column;
+}
+
+.lesson-subitem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--border-color);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.lesson-subitem:hover {
+  background: var(--bg-card-hover);
+}
+
+.lesson-subitem.done {
+  border-left: 4px solid var(--accent-emerald);
+}
+
+.subitem-meta {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.subitem-num {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--accent-cyan);
+  background: rgba(56, 189, 248, 0.1);
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  min-width: 65px;
+  text-align: center;
+}
+
+.subitem-title-col strong {
+  display: block;
+  font-size: 15px;
+  color: var(--text-primary);
+  margin-bottom: 2px;
+}
+
+.subitem-summary {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.status-tag {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.status-tag.mastered {
+  color: var(--accent-emerald);
+  font-weight: 700;
+}
+
+/* End-of-Track Capstone Subitem */
+.capstone-subitem {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 24px;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.08), rgba(15, 23, 42, 0.6));
+  border-bottom: 1px solid var(--border-color);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.capstone-subitem:hover {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.15), rgba(15, 23, 42, 0.8));
+}
+
+.capstone-subitem.passed {
+  border-left: 4px solid var(--accent-amber);
+}
+
+.capstone-icon {
+  font-size: 28px;
+}
+
+.capstone-text {
+  flex: 1;
+}
+
+.capstone-tag {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-amber);
+  margin-bottom: 2px;
+}
+
+.capstone-text strong {
+  display: block;
+  font-size: 16px;
+  color: var(--text-primary);
+  margin-bottom: 2px;
+}
+
+.capstone-text p {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.status-tag.certified {
+  color: var(--accent-amber);
+  font-weight: 700;
+  border: 1px solid var(--accent-amber);
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.status-tag.btn-cap-action {
+  color: #04101e;
+  background: var(--accent-amber);
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+}
+
+/* Problem Box */
+.problem-box {
+  background: var(--bg-card-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.problem-box h4 {
+  font-size: 16px;
+  color: var(--accent-cyan);
+  margin-bottom: 12px;
+}
+
+/* Capstone Project Page */
+.badge-capstone {
+  font-size: 12px;
+  background: rgba(245, 158, 11, 0.15);
+  border: 1px solid var(--accent-amber);
+  color: var(--accent-amber);
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.badge-capstone.passed {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: var(--accent-emerald);
+  color: var(--accent-emerald);
+}
+
+.capstone-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.metric-card {
+  background: var(--bg-card-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+}
+
+.metric-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 2px;
+}
+
+.metric-req {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--accent-cyan);
+}
+
+.capstone-eval-row {
+  margin-top: 20px;
+}
+
+.capstone-feedback-box {
+  margin-top: 15px;
+  padding: 20px;
+  border-radius: var(--radius-md);
+}
+
+.capstone-feedback-box.success {
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid var(--accent-emerald);
+  color: var(--accent-emerald);
+}
+
+.capstone-feedback-box h3 {
+  color: var(--accent-emerald);
+  margin-bottom: 6px;
+}
+
+.breadcrumb {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--accent-cyan);
+  margin-bottom: 4px;
+}

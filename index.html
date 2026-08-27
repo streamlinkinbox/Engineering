@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Ingenia · Interactive Practical Engineering Academy</title>
-  <meta name="description" content="Master electronics, aerodynamics, fluid mechanics, magnetism, quantum theory, mechanisms, and civil engineering through real-world problem solving and interactive simulations.">
-  <meta name="theme-color" content="#0a0f1d">
+  <meta name="description" content="Master 144 practical engineering lessons across 15 tracks with 60 FPS interactive physics simulations, notation decoders, and end-of-track capstone projects.">
+  <meta name="theme-color" content="#070b14">
   <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -14,7 +14,7 @@
   <!-- ══════════ TOPBAR ══════════ -->
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand" onclick="window.location.hash=''" style="cursor: pointer;">
+      <div class="brand" id="brand-logo" style="cursor: pointer;">
         <span class="brand-icon">⚙️</span>
         <div class="brand-text">
           <span class="brand-title">INGENIA</span>
@@ -23,7 +23,7 @@
       </div>
 
       <div class="topbar-search">
-        <input type="text" id="global-search" placeholder="Search topics, formulas, or Greek symbols (e.g. KVL, Reynolds, τ)..." autocomplete="off">
+        <input type="text" id="global-search" placeholder="Search 144 lessons, formulas, or Greek symbols (e.g. KVL, Reynolds, τ)..." autocomplete="off">
       </div>
 
       <div class="topbar-actions">
@@ -40,7 +40,7 @@
     <div class="progress-bar-container">
       <div class="progress-info">
         <span class="progress-label">Curriculum Mastery:</span>
-        <span class="progress-text" id="global-progress-text">0 of 19 Mastered (0%)</span>
+        <span class="progress-text" id="global-progress-text">0 of 144 Lessons Mastered (0%) · 0 of 15 Capstones</span>
       </div>
       <div class="progress-track">
         <div class="progress-fill" id="global-progress-fill"></div>
@@ -48,32 +48,28 @@
     </div>
   </header>
 
-  <!-- ══════════ SCREEN: CATALOG ══════════ -->
+  <!-- ══════════ SCREEN: CATALOG / TRACKS ══════════ -->
   <main id="screen-catalog" class="screen active">
     <div class="catalog-hero">
       <div class="hero-content">
-        <h1>Learn Engineering by Solving Real-World Problems</h1>
-        <p>No blank abstractions or dry math without purpose. Master modern electronics, aerodynamics, fluid mechanics, Maxwell's electromagnetism, quantum theory, mechanical linkages, and structural materials through physical intuition, notation decoding, and interactive 60fps simulators.</p>
+        <h1>15 Engineering Tracks · 144 Focused Lessons · 15 Capstones</h1>
+        <p>No massive textbook dumps. Each lesson covers <strong>one specific physical topic</strong> in depth with real failure scenarios, notation decoders, interactive 60 FPS simulations, and practice challenges. Finish every track with an end-of-track <strong>Engineering Capstone Design Project</strong>!</p>
       </div>
     </div>
 
     <!-- Category Tabs -->
-    <nav class="category-tabs" id="category-tabs">
-      <button class="cat-tab active" data-cat="all">All Disciplines (19)</button>
-      <button class="cat-tab" data-cat="electronics">⚡ Electronics</button>
-      <button class="cat-tab" data-cat="mechanisms">⚙️ Mechanisms</button>
-      <button class="cat-tab" data-cat="aero_fluids">✈️ Aero &amp; Fluids</button>
-      <button class="cat-tab" data-cat="magnetism">🧲 Magnetism &amp; Maxwell</button>
-      <button class="cat-tab" data-cat="waves_light">🌊 Waves &amp; Optics</button>
-      <button class="cat-tab" data-cat="quantum_particles">⚛️ Quantum &amp; Particles</button>
-      <button class="cat-tab" data-cat="vehicle_dynamics">🏎️ Vehicle Dynamics</button>
-      <button class="cat-tab" data-cat="materials">🧱 Statics, Materials &amp; Civil</button>
-      <button class="cat-tab" data-cat="projectiles_rockets">🚀 Ballistics &amp; Space</button>
+    <nav class="category-tabs" id="track-category-tabs">
+      <button class="cat-tab active" data-cat="all">All 15 Tracks</button>
+      <button class="cat-tab" data-cat="aero">✈️ Aero &amp; Fluids</button>
+      <button class="cat-tab" data-cat="electronics">⚡ Electronics &amp; AC</button>
+      <button class="cat-tab" data-cat="mechanics">⚙️ Mechanisms &amp; Vehicle</button>
+      <button class="cat-tab" data-cat="structures">🧱 Materials &amp; Civil</button>
+      <button class="cat-tab" data-cat="physics">⚛️ Quantum, Waves &amp; Math</button>
     </nav>
 
-    <!-- Grid of Lessons -->
+    <!-- Tracks & Lessons Accordion Grid -->
     <section class="lessons-container">
-      <div class="lessons-grid" id="lessons-grid">
+      <div class="tracks-list" id="tracks-accordion-container">
         <!-- Injected via app.js -->
       </div>
     </section>
@@ -82,13 +78,13 @@
   <!-- ══════════ SCREEN: INTERACTIVE LESSON ══════════ -->
   <main id="screen-lesson" class="screen" style="display: none;">
     <div class="lesson-layout">
-      <!-- Lesson Navigation Header -->
+      <!-- Breadcrumb & Nav Header -->
       <header class="lesson-nav-bar">
         <button class="btn btn-outline" id="btn-back-catalog">
-          ← Back to Catalog
+          ← Back to Curriculum Tracks
         </button>
         <div class="lesson-header-meta">
-          <span class="badge" id="lesson-badge">Discipline · Topic</span>
+          <div class="breadcrumb" id="lesson-breadcrumb">Track · Lesson X of Y</div>
           <h2 id="lesson-title">Lesson Title</h2>
         </div>
         <div class="lesson-nav-actions">
@@ -115,8 +111,8 @@
       <!-- Section 3: Notation Decoder Callout -->
       <section class="lesson-section notation-card">
         <div class="section-badge">🔣 DECODING THE NOTATION</div>
-        <h3>Demystifying the Greek Letters &amp; Mathematical Symbols in This Topic</h3>
-        <p class="section-subtext">Engineers use shorthand symbols to express physical rates of change, vectors, and constants. Here is exactly what every symbol in this lesson means:</p>
+        <h3>Demystifying the Symbols in This Lesson</h3>
+        <p class="section-subtext">Engineers use shorthand symbols to express physical rates of change, vectors, and constants. Here is exactly what every symbol in this topic represents:</p>
         <div id="lesson-notation"></div>
       </section>
 
@@ -144,35 +140,76 @@
         </div>
       </section>
 
-      <!-- Section 6: Real-World Engineering Problem Solving Challenge -->
+      <!-- Section 6: Real-World Engineering Problem Solving Challenges -->
       <section class="lesson-section challenge-card">
-        <div class="section-badge">🎯 REAL-WORLD PROBLEM-SOLVING CHALLENGE</div>
-        <h3>Apply What You Learned to a Practical Design Problem</h3>
-        <div class="challenge-body">
-          <div class="challenge-statement" id="challenge-question"></div>
-          <div class="challenge-options" id="challenge-options"></div>
-          <div class="challenge-action-row">
-            <button class="btn btn-primary btn-lg" id="btn-check-answer">Verify Solution</button>
-            <button class="btn btn-outline" id="btn-toggle-solution">👁️ Show Step-by-Step Solution &amp; Pitfalls</button>
-          </div>
-          <div id="challenge-feedback" class="challenge-feedback" style="display: none;"></div>
-          <div id="step-by-step-solution" class="step-solution-box" style="display: none;"></div>
+        <div class="section-badge">🎯 PRACTICAL PROBLEM-SOLVING CHALLENGES</div>
+        <h3>Apply What You Learned to Concrete Engineering Problems</h3>
+        <div id="lesson-problems-container">
+          <!-- Injected via app.js -->
         </div>
-      </section>
-
-      <!-- Section 7: Engineering Design Calculator -->
-      <section class="lesson-section calc-card">
-        <div class="section-badge">🛠️ ENGINEERING DESIGN SANDBOX</div>
-        <h3>Custom Parameter Sizing Calculator</h3>
-        <p class="section-subtext">Plug in your own real hardware or project numbers below to compute immediate component values and safety factors:</p>
-        <div id="custom-calculator"></div>
       </section>
 
       <!-- Bottom Pager -->
       <nav class="lesson-pager">
-        <button class="btn btn-outline btn-lg" id="btn-prev-lesson">← Previous Topic</button>
-        <button class="btn btn-primary btn-lg" id="btn-next-lesson">Next Topic →</button>
+        <button class="btn btn-outline btn-lg" id="btn-prev-lesson">← Previous Lesson</button>
+        <button class="btn btn-primary btn-lg" id="btn-next-lesson">Next Lesson →</button>
       </nav>
+    </div>
+  </main>
+
+  <!-- ══════════ SCREEN: CAPSTONE PROJECT ══════════ -->
+  <main id="screen-capstone" class="screen" style="display: none;">
+    <div class="lesson-layout">
+      <header class="lesson-nav-bar">
+        <button class="btn btn-outline" id="btn-capstone-back">
+          ← Back to Curriculum Tracks
+        </button>
+        <div class="lesson-header-meta">
+          <div class="breadcrumb" id="capstone-breadcrumb">Track Capstone Project</div>
+          <h2 id="capstone-title">Capstone Project Title</h2>
+        </div>
+        <div class="lesson-nav-actions">
+          <span class="badge badge-capstone" id="capstone-status-badge">Design Phase</span>
+        </div>
+      </header>
+
+      <!-- Project Brief -->
+      <section class="lesson-section hook-card">
+        <div class="section-badge">🏆 CAPSTONE ENGINEERING SPECIFICATION</div>
+        <h3>The Design Challenge &amp; Customer Requirements</h3>
+        <p id="capstone-scenario" class="lead-text"></p>
+      </section>
+
+      <!-- Target Metrics Checklist -->
+      <section class="lesson-section intuition-card">
+        <div class="section-badge">📋 REQUIRED ENGINEERING METRICS</div>
+        <h3>Design Acceptance Criteria</h3>
+        <div id="capstone-metrics-list" class="capstone-metrics-grid"></div>
+      </section>
+
+      <!-- Capstone Design Simulator & Controls -->
+      <section class="lesson-section sim-card">
+        <div class="section-badge">🛠️ INTERACTIVE SIZING &amp; TRADE-OFF WORKBENCH</div>
+        <div class="sim-header">
+          <h3>Adjust Component Parameters to Satisfy All Constraints</h3>
+          <span class="live-indicator"><span class="dot"></span> Real-Time CAD Analysis</span>
+        </div>
+
+        <div class="sim-canvas-wrapper">
+          <canvas id="capstone-canvas"></canvas>
+        </div>
+
+        <div class="sim-controls-panel" id="capstone-controls">
+          <!-- Injected via app.js -->
+        </div>
+
+        <div class="capstone-eval-row">
+          <button class="btn btn-primary btn-lg" id="btn-eval-capstone">
+            ⚡ Run Full Structural &amp; Aerodynamic Sizing Analysis
+          </button>
+          <div id="capstone-eval-feedback" class="capstone-feedback-box" style="display: none;"></div>
+        </div>
+      </section>
     </div>
   </main>
 
@@ -207,7 +244,7 @@
 
   <!-- Scripts -->
   <script src="notation-data.js"></script>
-  <script src="lessons-data.js"></script>
+  <script src="curriculum-data.js"></script>
   <script src="simulations.js"></script>
   <script src="app.js"></script>
 
