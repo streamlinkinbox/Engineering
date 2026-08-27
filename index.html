@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Ingenia · Interactive Practical Engineering Academy</title>
+  <meta name="description" content="Master electronics, aerodynamics, fluid mechanics, magnetism, quantum theory, mechanisms, and civil engineering through real-world problem solving and interactive simulations.">
+  <meta name="theme-color" content="#0a0f1d">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-theme="dark">
+
+  <!-- ══════════ TOPBAR ══════════ -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" onclick="window.location.hash=''" style="cursor: pointer;">
+        <span class="brand-icon">⚙️</span>
+        <div class="brand-text">
+          <span class="brand-title">INGENIA</span>
+          <span class="brand-sub">Practical Engineering Academy</span>
+        </div>
+      </div>
+
+      <div class="topbar-search">
+        <input type="text" id="global-search" placeholder="Search topics, formulas, or Greek symbols (e.g. KVL, Reynolds, τ)..." autocomplete="off">
+      </div>
+
+      <div class="topbar-actions">
+        <button class="btn btn-outline" id="btn-notation-modal" title="Open Mathematical & Greek Notation Decoder">
+          <span class="icon">🔣</span> Notation Decoder
+        </button>
+        <button class="btn btn-theme" id="btn-theme-toggle" title="Switch Theme">
+          🌙 Dark Blueprint
+        </button>
+      </div>
+    </div>
+
+    <!-- Progress Track -->
+    <div class="progress-bar-container">
+      <div class="progress-info">
+        <span class="progress-label">Curriculum Mastery:</span>
+        <span class="progress-text" id="global-progress-text">0 of 19 Mastered (0%)</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="global-progress-fill"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ══════════ SCREEN: CATALOG ══════════ -->
+  <main id="screen-catalog" class="screen active">
+    <div class="catalog-hero">
+      <div class="hero-content">
+        <h1>Learn Engineering by Solving Real-World Problems</h1>
+        <p>No blank abstractions or dry math without purpose. Master modern electronics, aerodynamics, fluid mechanics, Maxwell's electromagnetism, quantum theory, mechanical linkages, and structural materials through physical intuition, notation decoding, and interactive 60fps simulators.</p>
+      </div>
+    </div>
+
+    <!-- Category Tabs -->
+    <nav class="category-tabs" id="category-tabs">
+      <button class="cat-tab active" data-cat="all">All Disciplines (19)</button>
+      <button class="cat-tab" data-cat="electronics">⚡ Electronics</button>
+      <button class="cat-tab" data-cat="mechanisms">⚙️ Mechanisms</button>
+      <button class="cat-tab" data-cat="aero_fluids">✈️ Aero &amp; Fluids</button>
+      <button class="cat-tab" data-cat="magnetism">🧲 Magnetism &amp; Maxwell</button>
+      <button class="cat-tab" data-cat="waves_light">🌊 Waves &amp; Optics</button>
+      <button class="cat-tab" data-cat="quantum_particles">⚛️ Quantum &amp; Particles</button>
+      <button class="cat-tab" data-cat="vehicle_dynamics">🏎️ Vehicle Dynamics</button>
+      <button class="cat-tab" data-cat="materials">🧱 Statics, Materials &amp; Civil</button>
+      <button class="cat-tab" data-cat="projectiles_rockets">🚀 Ballistics &amp; Space</button>
+    </nav>
+
+    <!-- Grid of Lessons -->
+    <section class="lessons-container">
+      <div class="lessons-grid" id="lessons-grid">
+        <!-- Injected via app.js -->
+      </div>
+    </section>
+  </main>
+
+  <!-- ══════════ SCREEN: INTERACTIVE LESSON ══════════ -->
+  <main id="screen-lesson" class="screen" style="display: none;">
+    <div class="lesson-layout">
+      <!-- Lesson Navigation Header -->
+      <header class="lesson-nav-bar">
+        <button class="btn btn-outline" id="btn-back-catalog">
+          ← Back to Catalog
+        </button>
+        <div class="lesson-header-meta">
+          <span class="badge" id="lesson-badge">Discipline · Topic</span>
+          <h2 id="lesson-title">Lesson Title</h2>
+        </div>
+        <div class="lesson-nav-actions">
+          <button class="btn btn-success" id="btn-mark-complete">
+            ○ Mark as Mastered
+          </button>
+        </div>
+      </header>
+
+      <!-- Section 1: Real-World Scenario -->
+      <section class="lesson-section hook-card">
+        <div class="section-badge">🚨 REAL-WORLD ENGINEERING SCENARIO</div>
+        <h3>The Physical Problem &amp; What Breaks in Real Life</h3>
+        <p id="lesson-scenario" class="lead-text"></p>
+      </section>
+
+      <!-- Section 2: Physics Intuition -->
+      <section class="lesson-section intuition-card">
+        <div class="section-badge">💡 PHYSICAL INTUITION</div>
+        <h3>Core Principles Without Fluff</h3>
+        <div id="lesson-intuition" class="intuition-body"></div>
+      </section>
+
+      <!-- Section 3: Notation Decoder Callout -->
+      <section class="lesson-section notation-card">
+        <div class="section-badge">🔣 DECODING THE NOTATION</div>
+        <h3>Demystifying the Greek Letters &amp; Mathematical Symbols in This Topic</h3>
+        <p class="section-subtext">Engineers use shorthand symbols to express physical rates of change, vectors, and constants. Here is exactly what every symbol in this lesson means:</p>
+        <div id="lesson-notation"></div>
+      </section>
+
+      <!-- Section 4: Governing Formulas -->
+      <section class="lesson-section formulas-card">
+        <div class="section-badge">📐 GOVERNING EQUATIONS</div>
+        <h3>Formulas Derived from Physical Conservation Laws</h3>
+        <div id="lesson-formulas"></div>
+      </section>
+
+      <!-- Section 5: Real-Time Interactive Visualizer -->
+      <section class="lesson-section sim-card">
+        <div class="section-badge">🎮 LIVE INTERACTIVE SIMULATOR</div>
+        <div class="sim-header">
+          <h3>Manipulate UI Controls &amp; Observe Physical Response in Real Time</h3>
+          <span class="live-indicator"><span class="dot"></span> Live 60 FPS Telemetry</span>
+        </div>
+
+        <div class="sim-canvas-wrapper">
+          <canvas id="sim-canvas"></canvas>
+        </div>
+
+        <div class="sim-controls-panel" id="sim-controls">
+          <!-- Injected via app.js -->
+        </div>
+      </section>
+
+      <!-- Section 6: Real-World Engineering Problem Solving Challenge -->
+      <section class="lesson-section challenge-card">
+        <div class="section-badge">🎯 REAL-WORLD PROBLEM-SOLVING CHALLENGE</div>
+        <h3>Apply What You Learned to a Practical Design Problem</h3>
+        <div class="challenge-body">
+          <div class="challenge-statement" id="challenge-question"></div>
+          <div class="challenge-options" id="challenge-options"></div>
+          <div class="challenge-action-row">
+            <button class="btn btn-primary btn-lg" id="btn-check-answer">Verify Solution</button>
+            <button class="btn btn-outline" id="btn-toggle-solution">👁️ Show Step-by-Step Solution &amp; Pitfalls</button>
+          </div>
+          <div id="challenge-feedback" class="challenge-feedback" style="display: none;"></div>
+          <div id="step-by-step-solution" class="step-solution-box" style="display: none;"></div>
+        </div>
+      </section>
+
+      <!-- Section 7: Engineering Design Calculator -->
+      <section class="lesson-section calc-card">
+        <div class="section-badge">🛠️ ENGINEERING DESIGN SANDBOX</div>
+        <h3>Custom Parameter Sizing Calculator</h3>
+        <p class="section-subtext">Plug in your own real hardware or project numbers below to compute immediate component values and safety factors:</p>
+        <div id="custom-calculator"></div>
+      </section>
+
+      <!-- Bottom Pager -->
+      <nav class="lesson-pager">
+        <button class="btn btn-outline btn-lg" id="btn-prev-lesson">← Previous Topic</button>
+        <button class="btn btn-primary btn-lg" id="btn-next-lesson">Next Topic →</button>
+      </nav>
+    </div>
+  </main>
+
+  <!-- ══════════ MODAL: NOTATION DECODER ══════════ -->
+  <div class="modal-backdrop" id="modal-notation">
+    <div class="modal-dialog">
+      <header class="modal-header">
+        <div class="modal-title-group">
+          <h2>🔣 Master Greek &amp; Engineering Notation Decoder</h2>
+          <p>Never be intimidated by Greek symbols, vector del operators, or discrete math notation again.</p>
+        </div>
+        <button class="modal-close" id="btn-close-notation" aria-label="Close modal">✕</button>
+      </header>
+
+      <div class="modal-controls">
+        <input type="text" id="notation-search" placeholder="Search by letter name, symbol, or concept (e.g. tau, curl, nabla, stress)...">
+        <div class="modal-cat-tabs" id="notation-category-tabs">
+          <button class="mcat-tab active" data-notcat="all">All (30)</button>
+          <button class="mcat-tab" data-notcat="greek">Greek Alphabet</button>
+          <button class="mcat-tab" data-notcat="vector_calc">Vector Calculus &amp; Fields (∇, ∮)</button>
+          <button class="mcat-tab" data-notcat="calculus">Derivatives (∂/∂t, ẋ)</button>
+          <button class="mcat-tab" data-notcat="discrete">Discrete &amp; Sets (Σ, Π, ∈)</button>
+          <button class="mcat-tab" data-notcat="electronics">Electronics (j, Phasors)</button>
+        </div>
+      </div>
+
+      <div class="modal-body" id="notation-list">
+        <!-- Injected via app.js -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="notation-data.js"></script>
+  <script src="lessons-data.js"></script>
+  <script src="simulations.js"></script>
+  <script src="app.js"></script>
+
+  <!-- PWA Service Worker Registration -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(err => console.log('SW registration note:', err));
+      });
+    }
+  </script>
+</body>
+</html>
